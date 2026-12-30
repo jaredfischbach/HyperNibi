@@ -158,8 +158,8 @@ fn test_schedule_mn_reserve() {
 
     let ws2 = rt.task(t2).mn_placement().unwrap().to_vec();
     for w in &ws {
-        let s1 = get_worker_status(&ws1, (*w).into());
-        let s2 = get_worker_status(&ws2, (*w).into());
+        let s1 = get_worker_status(&ws1, *w);
+        let s2 = get_worker_status(&ws2, *w);
         let ms = comm.take_worker_msgs(*w, 0);
         check_worker_status_change(s1, s2, ms.as_slice());
     }
@@ -171,8 +171,8 @@ fn test_schedule_mn_reserve() {
     let ws3 = rt.task(t3).mn_placement().unwrap().to_vec();
 
     for w in &ws {
-        let s1 = get_worker_status(&ws2, (*w).into());
-        let s2 = get_worker_status(&ws3, (*w).into());
+        let s1 = get_worker_status(&ws2, *w);
+        let s2 = get_worker_status(&ws3, *w);
         let ms = comm.take_worker_msgs(*w, 0);
         check_worker_status_change(s1, s2, ms.as_slice());
     }
@@ -183,7 +183,7 @@ fn test_schedule_mn_reserve() {
     let mut comm = rt.schedule();
 
     for w in &ws {
-        let s = get_worker_status(&ws3, (*w).into());
+        let s = get_worker_status(&ws3, *w);
         let ms = comm.take_worker_msgs(*w, 0);
         check_worker_status_change(s, WorkerStatus::None, ms.as_slice());
     }
@@ -353,4 +353,31 @@ fn test_schedule_mn_and_sn4() {
     rt.schedule();
     assert!(rt.task(t1).is_mn_running());
     assert!(rt.task(t2).is_assigned());
+}
+
+#[test]
+fn test_mn_task_stays_within_one_group_when_group_ids_interleave() {
+    // Worker ids of two groups interleave (a, b, a, b), as when two allocations start at the
+    // same time. Each group can run one 2-node task, and each task must use workers of a single
+    // group: a task spanning two allocations would not share an interconnect.
+    let mut rt = TestEnv::new();
+    for group in ["a", "b", "a", "b"] {
+        rt.new_worker(&WorkerBuilder::new(1).group(group));
+    }
+    rt.new_task(&TaskBuilder::new().n_nodes(2));
+    rt.new_task(&TaskBuilder::new().n_nodes(2));
+    let solution = rt.schedule_solution();
+
+    let tasks: Vec<_> = solution.mn_workers.values().flatten().collect();
+    assert_eq!(tasks.len(), 2);
+    for workers in tasks {
+        let groups: Vec<&str> = workers
+            .iter()
+            .map(|w| rt.worker(*w).configuration.group.as_str())
+            .collect();
+        assert!(
+            groups.iter().all(|g| *g == groups[0]),
+            "multi-node task {workers:?} spans worker groups {groups:?}"
+        );
+    }
 }
