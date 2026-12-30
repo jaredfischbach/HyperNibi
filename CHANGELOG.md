@@ -1,7 +1,10 @@
 # Changelog
 
-## 0.27.0-1
-- Initial HyperNibi release.
+## v0.27.0-1
+- Merge updates from upstream repo v0.27.0.
+
+## v0.26.2-1
+- Initial HyperNibi release based on upstream HyperQueue v0.26.2.
 - Route CPU tasks automatically to large-memory workers when requested memory is at least 96000 MiB and at least CPUs × 16 × 1024 MiB; route all other CPU tasks to base workers.
 - Use `worker/cpu=1` for both CPU worker families while keeping scheduling separate, including on connected workers with spare capacity, to prevent cross-family backfilling.
 - Allow either CPU or memory utilization to satisfy the 50% allocation minimum.
