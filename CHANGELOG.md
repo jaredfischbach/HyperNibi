@@ -11,7 +11,7 @@
 - Add regression coverage for routing boundaries, allocation thresholds, worker sizing, and connected-worker scheduling.
 - Adjusted resource limits to reduce excessive backlog of slurm submissions.
 
-# Up-Stream HyperQueue Changelog
+# Upstream HyperQueue Changelog
 
 ## v0.27.0
 
